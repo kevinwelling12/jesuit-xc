@@ -362,25 +362,27 @@ function sim() {
   const el = $('#t-sim'), sims = D.sims || [];
   if (!sims.length) { el.innerHTML = '<h2>Simulation</h2><p class="empty">No upcoming championship simulation.</p>'; return; }
   const s = sims[S.sim] || sims[0], divs = Object.keys(s.races), dv = divs.includes(S.simDiv) ? S.simDiv : divs[0], r = s.races[dv];
-  const label = x => x.scenario ? x.meet.split(', ').slice(1).join(', ') || 'Scenario' : 'As modeled';
+  const meets = new Set(sims.map(x => x.date)), short = x => x.meet.split(',')[0].replace(/ \((?:provisional field|replay)\)/, '');
+  const label = x => x.scenario ? x.meet.split(', ').slice(1).join(', ') || 'Scenario' : meets.size > 1 ? short(x) : 'As modeled';
+  const state = r.teams_to_state === 0;   /* the State meet itself: nothing further to qualify for */
   const nt = r.teams.length, col = i => i === 0 ? 'var(--bar-ours)' : `color-mix(in srgb, var(--bar) ${Math.max(15, 100 - i * 18)}%, transparent)`;
   el.innerHTML = `<h2>Simulation</h2>
    <p class="sub">${esc(s.meet.split(',')[0])} · ${date(s.date)} · ${esc(s.course)} · ${r.field} runners, ${s.n_sims.toLocaleString()} simulated races, model fitted through ${date(s.fit_through)}.</p>
    <div class="bar">${chips(sims.map((x, i) => [i, label(x)]), sims.indexOf(s), 'data-sim')}</div>
    ${divs.length > 1 ? `<div class="bar">${chips(divs.map(d => [d, d]), dv, 'data-div')}</div>` : ''}
-   ${/provisional/i.test(s.meet) ? '<div class="note">Provisional field: last year\'s teams in this division, each with its 7 best-rated runners this season. It will be rebuilt from the real qualifiers once Subsection results post.</div>' : ''}
+   ${/provisional/i.test(s.meet) ? (state ? `<div class="note">Provisional field. Real qualifiers where a Section has run (marked by Section); Sections still to run are filled with their likely qualifiers: the strongest teams from that Section's D2 prelims, or last year's State teams adjusted for 2026 division moves, each with its 7 best-rated runners this season (marked "stand-in"). Rebuilt as each Section posts its results.</div>` : '<div class="note">Provisional field: last year\'s teams in this division, each with its 7 best-rated runners this season. It will be rebuilt from the real qualifiers once Subsection results post.</div>') : ''}
    <h3>Teams</h3>
-   <div class="tw"><table><thead><tr><th>Team</th><th class="r">Win</th><th>Place chances, 1st at left</th><th class="r hide-s">Points, 8 in 10</th><th class="r">To State</th></tr></thead><tbody>${r.teams.map(t =>
-    `<tr class="${t.team === 'Jesuit' ? 'ours' : ''}"><td>${esc(t.team)}<span class="s">avg place ${t.place_dist.reduce((a, p, i) => a + p * (i + 1), 0).toFixed(1)}</span></td><td class="r num"><b>${pct(t.win)}</b></td>
+   <div class="tw"><table><thead><tr><th>Team</th><th class="r">Win</th><th>Place chances, 1st at left</th><th class="r hide-s">Points, 8 in 10</th><th class="r">${state ? 'Top 2' : 'To State'}</th></tr></thead><tbody>${r.teams.map(t =>
+    `<tr class="${t.team === 'Jesuit' ? 'ours' : ''}"><td>${esc(t.team)}<span class="s">${t.section ? esc(t.section) + (t.status === 'provisional' ? ' stand-in' : '') + ' · ' : ''}avg place ${t.place_dist.reduce((a, p, i) => a + p * (i + 1), 0).toFixed(1)}</span></td><td class="r num"><b>${pct(t.win)}</b></td>
      <td><div class="dist" title="${t.place_dist.map((p, i) => (i + 1) + ': ' + pct(p)).join(', ')}">${t.place_dist.map((p, i) => p > .004 ? `<span style="width:${100 * p}%;background:${col(i)}"></span>` : '').join('')}</div></td>
-     <td class="r num hide-s">${t.pts_med}<span class="s">${t.pts_lo}–${t.pts_hi}</span></td><td class="r num">${pct(t.state)}</td></tr>`).join('')}</tbody></table></div>
+     <td class="r num hide-s">${t.pts_med}<span class="s">${t.pts_lo}–${t.pts_hi}</span></td><td class="r num">${pct(state ? (t.place_dist[0] || 0) + (t.place_dist[1] || 0) : t.state)}</td></tr>`).join('')}</tbody></table></div>
    <h3>Jesuit runners</h3>
    <div class="tw"><table><thead><tr><th>Runner</th><th class="r">Expected</th><th class="r hide-s">8 in 10</th><th class="r">Place</th><th class="r hide-s">Place 8 in 10</th><th class="r">Top 10</th></tr></thead><tbody>${r.runners.filter(x => x.Team === 'Jesuit').map(x => { const rr = R.find(y => y.name === x.name && y.current);
-    return `<tr class="ours"><td>${rr ? nameBtn(rr) : esc(x.name)}<span class="s">gr ${esc(x.grade)}</span></td><td class="r num"><b>${fmt(x.pred)}</b></td><td class="r num hide-s">${fmt0(x.lo)}–${fmt0(x.hi)}</td><td class="r num">${x.place_med}</td><td class="r num hide-s">${x.place_lo}–${x.place_hi}</td><td class="r num">${pct(x.top10)}</td></tr>`; }).join('')}</tbody></table></div>
+    return `<tr class="ours"><td>${rr ? nameBtn(rr) : esc(x.name)}${x.grade ? `<span class="s">gr ${esc(x.grade)}</span>` : ''}</td><td class="r num"><b>${fmt(x.pred)}</b></td><td class="r num hide-s">${fmt0(x.lo)}–${fmt0(x.hi)}</td><td class="r num">${x.place_med}</td><td class="r num hide-s">${x.place_lo}–${x.place_hi}</td><td class="r num">${pct(x.top10)}</td></tr>`; }).join('')}</tbody></table></div>
    <h3>Projected top 20</h3>
    <div class="tw"><table><thead><tr><th class="r">#</th><th>Runner</th><th>Team</th><th class="r">Expected</th><th class="r hide-s">Top 10</th></tr></thead><tbody>${r.runners.slice(0, 20).map(x =>
     `<tr class="${x.Team === 'Jesuit' ? 'ours' : ''}"><td class="r num">${x.place_med}</td><td>${esc(x.name)}</td><td>${esc(x.Team)}</td><td class="r num">${fmt(x.pred)}</td><td class="r num hide-s">${pct(x.top10)}</td></tr>`).join('')}</tbody></table></div>
-   <p class="sub">Each simulated race draws every runner's time around their projection with their own spread. Unofficial scoring: teams of 5+, top 5 score, 6th and 7th displace. State (CIF handbook 2026): the top ${r.teams_to_state ?? 'qualifying'} teams, then up to 5 individuals not on those teams who finish in the top ${r.indiv_place_max ?? 16}. No alternates. Places are distinct, ordered by projected time.</p>`;
+   <p class="sub">Each simulated race draws every runner's time around their projection with their own spread. Unofficial scoring: teams of 5+, top 5 score, 6th and 7th displace. ${state ? 'Team trophies go to the top 2, medals to the top 10 runners.' : `State (CIF handbook 2026): the top ${r.teams_to_state ?? 'qualifying'} teams, then up to 5 individuals not on those teams who finish in the top ${r.indiv_place_max ?? 16}. No alternates.`} Places are distinct, ordered by projected time.</p>`;
   el.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => { S.sim = +b.dataset.sim; sim(); });
   el.querySelectorAll('[data-div]').forEach(b => b.onclick = () => { S.simDiv = b.dataset.div; sim(); });
 }
