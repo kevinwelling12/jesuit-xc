@@ -6,7 +6,7 @@ The template in templates/ is shared with the local build (../pipeline/scripts/b
 import datetime, os, pathlib, re, subprocess
 from zoneinfo import ZoneInfo
 root = pathlib.Path(__file__).resolve().parent
-FIREBASE_SDK = '10.12.2'
+FIREBASE_SDK = '13.4.0'
 src = lambda f: (root / 'src' / f).read_text()
 sdk = ''.join(f'<script src="https://www.gstatic.com/firebasejs/{FIREBASE_SDK}/firebase-{m}-compat.js"></script>\n' for m in ('app', 'auth', 'firestore'))
 
