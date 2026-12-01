@@ -39,4 +39,10 @@ portal (../../delta-hawks/web, read only); no shared code.
 - Before any commit: run ../pipeline/scripts/check_web_clean.py, which searches this repo for every athlete name in the
   master and any data file. It must report clean. Never write a runner's name here, even as an example.
 - Serve local test pages only on 127.0.0.1 from the scratchpad, never the pipeline's portal/ folder, never all interfaces.
+- Track and field (2026-11-30, Kevin): same site, repo and Firebase project. templates/track_portal_template.html is the
+  track page (CSS and mascot copied from portal_template.html; tabs Roster, Athlete, Meets, Records). Its private pipeline is
+  ../../jesuit-tf/pipeline (read its CLAUDE.md). build.py writes it to dist/tf/index.html (live at .../jesuit-xc/tf/) with
+  JX_PORTAL "tf", the gate wording swapped to track, icons from the folder above and its own manifest. Same members list and
+  rules (portals/{portal} covers tf). The footer links each portal to the other. Rows in its data carry a name index into
+  D.names; the page swaps the names back in on load.
 - Kevin prefers plain, direct writing: no em dashes, no filler.

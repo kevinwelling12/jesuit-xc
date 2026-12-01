@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "templates/track_portal_template.html"
+        ],
+        "createdAt": "2026-12-01T18:57:18.740Z",
+        "reason": "Claude checked: header band copied unchanged from portal_template.html; gold #FDB913 and #D9D6D0 on #231F20 are about 10:1 and 12:1 in light, gold on #5F6062 about 3.8:1 for the large bold h1 and #E6E3DD on #5F6062 about 5:1 in dark; scanner does not resolve the CSS variables"
+      }
+    ]
+  }
+}

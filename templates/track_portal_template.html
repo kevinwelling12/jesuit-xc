@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Jesuit Track Portal</title>
+<style>
+/* Jesuit Sacramento design system (tokens.json): positive theme on white, reverse on JHS Black.
+   Red and gold are the school colors; gold is never text on white; red is never text on black. Radii 0-4 px. */
+:root{
+ --jhs-red:#C41230;--jhs-gold:#FDB913;--jhs-charcoal:#5F6062;--jhs-black:#231F20;--jhs-metal:#B4975A;
+ --bg:#FFFFFF;--panel:#F5F4F2;--ink:#231F20;--muted:#5F6062;--faint:#8A8B8D;--line:#DCDBD8;--rule:#5F6062;
+ --accent:#C41230;--on-accent:#FFFFFF;--deep:#231F20;--band-ink:#FDB913;--band-muted:#D9D6D0;
+ --ours:rgba(253,185,19,.22);--ours-edge:#FDB913;--good:#1F7A48;--bad:#C41230;--bar:#5F6062;--bar-ours:#C41230;
+ --athletic:Eurostile,"Eurostile Extended",Microgramma,"Helvetica Neue",Helvetica,Arial,sans-serif;
+ --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--pad:16px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ --bg:#231F20;--panel:#2E2A2B;--ink:#FFFFFF;--muted:#B4975A;--faint:#8F8A80;--line:#433E3F;--rule:#B4975A;
+ --accent:#FDB913;--on-accent:#231F20;--deep:#5F6062;--band-ink:#FDB913;--band-muted:#E6E3DD;
+ --ours:rgba(253,185,19,.09);--ours-edge:#FDB913;--good:#6FCF97;--bad:#FF8A80;--bar:#8F8A80;--bar-ours:#FDB913;color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#231F20;--panel:#2E2A2B;--ink:#FFFFFF;--muted:#B4975A;--faint:#8F8A80;--line:#433E3F;--rule:#B4975A;
+ --accent:#FDB913;--on-accent:#231F20;--deep:#5F6062;--band-ink:#FDB913;--band-muted:#E6E3DD;
+ --ours:rgba(253,185,19,.09);--ours-edge:#FDB913;--good:#6FCF97;--bad:#FF8A80;--bar:#8F8A80;--bar-ours:#FDB913;color-scheme:dark}
+@media (min-width:720px){:root{--pad:24px}}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:var(--accent);text-underline-offset:3px}
+.num{font-variant-numeric:tabular-nums}
+
+/* header band: block-deep, the Jesuit mascot mark Kevin supplied (JHS pirate in a gold ring, used as supplied, never redrawn),
+   then the athletic face in gold. The guide keeps the full mark at least 96 px wide. */
+.band{background:var(--deep);color:#fff;padding-top:env(safe-area-inset-top,0);border-bottom:4px solid var(--jhs-red)}
+.top{max-width:1040px;margin:0 auto;padding:16px var(--pad);display:flex;align-items:center;gap:16px 20px}
+.top .tt{min-width:0}
+.top h1{margin:0;font:700 clamp(22px,5vw,32px)/1.05 var(--athletic);letter-spacing:.08em;text-transform:uppercase;color:var(--band-ink)}
+.top p{margin:6px 0 0;color:var(--band-muted);font:600 13px/1.3 var(--athletic);letter-spacing:.12em;text-transform:uppercase}
+.jx-logo{flex:none;display:block;width:96px;height:96px;background:url(data:image/png;base64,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) center/contain no-repeat}
+.tabs{position:sticky;top:0;z-index:5;background:var(--deep);border-top:1px solid rgba(255,255,255,.12)}
+.tabs-in{max-width:1040px;margin:0 auto;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 calc(var(--pad) - 12px)}
+.tabs-in::-webkit-scrollbar{display:none}
+.tabs button{background:none;border:0;color:#D9D6D0;padding:0 12px;min-height:48px;font:700 14px/1 var(--athletic);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button:hover{color:#fff}
+.tabs button[aria-selected="true"]{color:#fff;border-bottom-color:var(--jhs-gold)}
+.tabs button:focus-visible{outline-color:var(--jhs-gold);outline-offset:-3px}
+@media (max-width:430px){.tabs button{padding:0 9px;font-size:13px;letter-spacing:.05em}}
+
+.wrap{max-width:1040px;margin:0 auto;padding:22px var(--pad) 64px}
+section{display:none}section.on{display:block}
+h2{font:700 clamp(24px,4.4vw,32px)/1.1 var(--athletic);letter-spacing:.04em;text-transform:uppercase;margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid var(--accent);display:inline-block}
+h3{font:700 18px/1.2 var(--athletic);letter-spacing:.05em;text-transform:uppercase;margin:32px 0 8px}
+.sub{color:var(--muted);font-size:14px;margin:6px 0 14px;max-width:72ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 16px}
+.chip{min-height:40px;border:1px solid var(--line);background:var(--bg);padding:0 14px;border-radius:2px;font:700 13px/1 var(--athletic);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--muted)}
+.chip:hover{border-color:var(--ink);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+select,input[type=search]{min-height:40px;border:1px solid var(--faint);border-radius:2px;background:var(--bg);padding:0 10px;max-width:100%}
+input[type=search]{width:min(260px,100%)}
+.tw{overflow-x:auto;margin:0 0 8px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font:700 11px/1.2 var(--athletic);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 8px;border-bottom:1px solid var(--rule);white-space:nowrap;vertical-align:bottom}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right}
+tr.ours td{background:var(--ours)}
+tr.ours td:first-child{box-shadow:inset 3px 0 0 var(--ours-edge)}
+td .s{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.lnk{background:none;border:0;padding:0;color:var(--ink);font-weight:700;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.badge{display:inline-block;font:700 10px/1 var(--athletic);letter-spacing:.06em;text-transform:uppercase;padding:3px 5px;border-radius:2px;background:var(--panel);color:var(--ink);border:1px solid var(--line);margin-left:6px;vertical-align:1px}
+.badge.pb{background:var(--jhs-gold);color:var(--jhs-black);border-color:var(--jhs-gold)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0 8px}
+.card{background:var(--panel);border-radius:4px;padding:14px 16px;border-top:3px solid var(--accent)}
+.card .k{font:700 11px/1.2 var(--athletic);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card .v{font:700 26px/1.15 var(--athletic);margin-top:6px}
+.card .s{color:var(--muted);font-size:13px}
+.note{background:var(--panel);border-left:3px solid var(--accent);padding:10px 14px;font-size:14px;color:var(--ink);margin:12px 0;max-width:80ch}
+.dist{display:flex;height:14px;min-width:90px;border-radius:2px;overflow:hidden;background:var(--line)}
+.dist span{display:block;height:100%}
+svg text{fill:var(--muted);font:11px var(--sans)}
+.chart{width:100%;height:auto;display:block;margin:4px 0 4px}
+.ckey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:2px 0 4px}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{display:inline-block;flex:none}
+.ckey .kd{width:9px;height:9px;border-radius:50%;background:var(--bar-ours)}.ckey .kd.old{background:var(--bar);opacity:.6}
+.ckey .kr{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink)}
+.ckey .kl{width:18px;border-top:2px dashed var(--ink)}
+.foot{max-width:1040px;margin:0 auto;padding:0 var(--pad) 32px;color:var(--muted);font-size:13px}
+.empty{color:var(--muted);padding:20px 0}
+.cbar{position:relative;display:block;width:120px;height:10px;background:var(--line);border-radius:2px;margin:4px 0 3px}
+.cbar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--ink)}
+.cbar span{position:absolute;top:0;bottom:0}.cbar .f{background:var(--bar-ours);border-radius:2px 0 0 2px}.cbar .s{background:var(--bar);border-radius:0 2px 2px 0}
+.tlab{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 var(--athletic);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tlab input{min-height:40px;border:1px solid var(--faint);border-radius:2px;background:var(--bg);padding:0 10px;width:84px;font:600 15px var(--sans);color:var(--ink)}
+@media (max-width:640px){.cbar{width:64px}}
+@media (max-width:640px){.hide-s{display:none}}
+</style>
+<style>
+.ev{margin:22px 0 6px}.ev h3{margin:0 0 4px}.ev .s{color:var(--muted);font-size:13px}
+.prs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.chips span{white-space:nowrap}.chips b{font-weight:700}
+</style>
+</head>
+<body>
+<header class="band"><div class="top"><span class="jx-logo" role="img" aria-label="Jesuit High School Marauder mascot"></span><div class="tt"><h1>Jesuit Track and Field</h1><p>Results and records</p></div></div></header>
+<nav class="tabs" aria-label="Sections"><div class="tabs-in" role="tablist" id="tabs"></div></nav>
+<main class="wrap">
+ <section id="t-roster"></section>
+ <section id="t-ath"></section>
+ <section id="t-meets"></section>
+ <section id="t-records"></section>
+</main>
+<footer class="foot" id="foot"></footer>
+<script id="portal-data">window.D = __DATA__;</script>
+<script id="portal-app">
+(function(){
+const D = window.D;
+if (!D || !D.meta) return;
+D.sec.forEach(s => s.rows.forEach(r => { r[1] = D.names[r[1]]; }));   // rows carry a name index (portal_data.py)
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+const sdate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+const clsLabel = c => c ? '’' + String(c).slice(2) : '';
+const gradeLabel = g => ({9: 'Fr', 10: 'So', 11: 'Jr', 12: 'Sr'}[g] || g || '');
+const mk = s => String(s ?? '').replace(/a$/, '');   // athletic.net marks FAT times with a trailing a; hand times keep h
+const EV = D.meta.events, M = D.meets, T = D.teams;
+const RD = {F: 'Finals', P: 'Prelims', S: 'Semifinals'};
+const G = {M: 'Boys', F: 'Girls', X: 'Mixed'};
+const secTitle = s => `${G[s.g] || s.g} ${s.div} ${EV[s.e].name}${s.rd && s.rd !== 'F' ? ' (' + (RD[s.rd] || s.rd) + ')' : ''}`;
+const better = (e, a, b) => EV[e].field ? a > b : a < b;   // a beats b
+const A = D.ath, byId = Object.fromEntries(A.map(a => [a.id, a]));
+// every Jesuit mark: individual rows by athlete ID, relay rows by each leg's ID
+const marks = {};
+D.sec.forEach((s, si) => s.rows.forEach(r => {
+  const ids = r[7] ? [r[7]] : (r[8] || []);
+  for (const id of ids) (marks[id] = marks[id] || []).push({si, s, r, relay: !r[7]});
+}));
+const season = x => +M[x.s.m].date.slice(0, 4);
+const seasons = [...new Set(M.map(m => +m.date.slice(0, 4)))].sort((a, b) => b - a);
+function bests(list) {   // best mark per event (individual events only)
+  const b = {};
+  for (const x of list) if (!x.relay && x.r[5] != null) { const e = x.s.e; if (!b[e] || better(e, x.r[5], b[e].r[5])) b[e] = x; }
+  return b;
+}
+const S = {tab: 'roster', rSeason: seasons[0], rAll: false, q: '', ath: null, mSeason: seasons[0], meet: null, mG: 'M', mJ: true, recE: 0, recS: 0, recL: 'all'};
+/* ---------- roster ---------- */
+function roster() {
+  const el = $('#t-roster');
+  const inSeason = A.filter(a => (marks[a.id] || []).some(x => season(x) === S.rSeason && x.r[5] != null));
+  const rows = inSeason.filter(a => !S.q || a.name.toLowerCase().includes(S.q)).map(a => {
+    const b = bests((marks[a.id] || []).filter(x => season(x) === S.rSeason));
+    const ev = Object.keys(b).map(Number).sort((x, y) => x - y);
+    return `<tr><td><button class="lnk" data-ath="${a.id}">${esc(a.name)}</button></td><td class="num">${clsLabel(a.cls)}</td>
+      <td><div class="chips">${ev.length ? '' : '<span>Relays only</span>'}${ev.map(e => `<span>${esc(EV[e].name)} <b class="num">${esc(mk(b[e].r[4]))}</b></span>`).join('')}</div></td></tr>`;
+  });
+  el.innerHTML = `<h2>Roster</h2><p class="sub">Jesuit athletes with a mark in the season, and each one's season best in every individual event.</p>
+   <div class="bar">${seasons.map(y => `<button class="chip" data-rs="${y}" aria-pressed="${y === S.rSeason}">${y}</button>`).join('')}
+   <input type="search" id="rq" placeholder="Find an athlete" value="${esc(S.q)}" aria-label="Find an athlete"></div>
+   <div class="tw"><table><thead><tr><th>Athlete</th><th>Class</th><th>Season bests</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="3" class="empty">No athletes</td></tr>'}</tbody></table></div>`;
+  el.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { S.rSeason = +b.dataset.rs; roster(); });
+  const q = el.querySelector('#rq'); q.oninput = () => { S.q = q.value.trim().toLowerCase(); const p = q.selectionStart; roster(); const n = $('#rq'); n.focus(); n.setSelectionRange(p, p); };
+}
+/* ---------- athlete ---------- */
+function ath() {
+  const el = $('#t-ath');
+  const a = byId[S.ath] || A[0];
+  if (!a) { el.innerHTML = '<p class="empty">No athletes yet.</p>'; return; }
+  const list = (marks[a.id] || []).slice().sort((x, y) => M[y.s.m].date.localeCompare(M[x.s.m].date) || x.s.e - y.s.e);
+  const pr = bests(list);
+  const prEv = Object.keys(pr).map(Number).sort((x, y) => x - y);
+  // a mark is a PR when it beat every earlier mark in that event (same day: earlier rounds first)
+  const asc = list.slice().reverse(), best = {}, isPR = new Set();
+  for (const x of asc) if (!x.relay && x.r[5] != null) { const e = x.s.e; if (best[e] == null || better(e, x.r[5], best[e])) { best[e] = x.r[5]; isPR.add(x); } }
+  const opts = A.slice().sort((x, y) => (y.current - x.current) || x.name.localeCompare(y.name));
+  el.innerHTML = `<h2>${esc(a.name)}</h2><p class="sub">${a.cls ? 'Class of ' + a.cls + ' · ' : ''}${list.length} marks, relays and club or unattached races included.</p>
+   <div class="bar"><select id="as" aria-label="Athlete">${opts.map(o => `<option value="${o.id}"${o.id === a.id ? ' selected' : ''}>${esc(o.name)} ${clsLabel(o.cls)}</option>`).join('')}</select></div>
+   <div class="prs">${prEv.map(e => { const x = pr[e]; return `<div class="card"><div class="k">${esc(EV[e].name)}</div><div class="v num">${esc(mk(x.r[4]))}</div><div class="s">${esc(M[x.s.m].name)}, ${date(M[x.s.m].date)}</div></div>`; }).join('')}</div>
+   <h3>Every mark</h3>
+   <div class="tw"><table><thead><tr><th>Date</th><th>Meet</th><th>Event</th><th class="r">Place</th><th class="r">Mark</th><th class="r hide-s">Wind</th></tr></thead><tbody>
+   ${list.map(x => `<tr><td class="num">${sdate(M[x.s.m].date)} ${M[x.s.m].date.slice(0, 4)}</td><td><button class="lnk" data-meet="${x.s.m}">${esc(M[x.s.m].name)}</button></td>
+     <td>${esc(EV[x.s.e].name)}<span class="s">${esc(x.s.div)}${x.s.rd && x.s.rd !== 'F' ? ', ' + esc(RD[x.s.rd] || x.s.rd) : ''}${x.relay ? ', ' + esc(x.r[1]) : ''}${D.meta.jt.includes(x.r[3]) ? '' : ', ' + esc(T[x.r[3]])}</span></td>
+     <td class="r num">${esc(x.r[0])}${x.r[0] ? '<span class="s">of ' + x.s.rows.length + '</span>' : ''}</td>
+     <td class="r num">${esc(mk(x.r[4]))}${isPR.has(x) ? '<span class="badge pb">PR</span>' : ''}</td><td class="r num hide-s">${x.r[6] === '' || x.r[6] == null ? '' : esc(x.r[6])}</td></tr>`).join('')}</tbody></table></div>`;
+  el.querySelector('#as').onchange = e => { S.ath = +e.target.value; ath(); };
+}
+/* ---------- meets ---------- */
+function meets() {
+  const el = $('#t-meets');
+  const ms = M.map((m, i) => ({...m, i})).filter(m => +m.date.slice(0, 4) === S.mSeason).reverse();
+  if (S.meet == null || !ms.some(m => m.i === S.meet)) S.meet = ms.length ? ms[0].i : null;
+  const secs = D.sec.filter(s => s.m === S.meet && s.g === S.mG && (!S.mJ || s.rows.some(r => r[7] || r[8])));
+  const m = M[S.meet] || {};
+  el.innerHTML = `<h2>Meets</h2><p class="sub">Full results of every event, Jesuit athletes highlighted.</p>
+   <div class="bar">${seasons.map(y => `<button class="chip" data-ms="${y}" aria-pressed="${y === S.mSeason}">${y}</button>`).join('')}</div>
+   <div class="bar"><select id="mm" aria-label="Meet">${ms.map(x => `<option value="${x.i}"${x.i === S.meet ? ' selected' : ''}>${sdate(x.date)} · ${esc(x.name)}</option>`).join('')}</select>
+   ${['M', 'F'].map(g => `<button class="chip" data-mg="${g}" aria-pressed="${g === S.mG}">${G[g]}</button>`).join('')}
+   <button class="chip" id="mj" aria-pressed="${S.mJ}">Jesuit events only</button></div>
+   ${m.name ? `<p class="sub">${esc(m.name)}, ${date(m.date)}, ${esc(m.loc)}</p>` : ''}
+   ${secs.map(s => `<div class="ev"><h3>${esc(secTitle(s))}</h3></div>
+     <div class="tw"><table><thead><tr><th class="r">Pl</th><th>${EV[s.e].relay ? 'Runners' : 'Athlete'}</th><th class="hide-s">Gr</th><th>Team</th><th class="r">Mark</th><th class="r hide-s">Wind</th></tr></thead><tbody>
+     ${s.rows.map(r => `<tr${r[7] || r[8] ? ' class="ours"' : ''}><td class="r num">${esc(r[0])}</td><td>${r[7] ? `<button class="lnk" data-ath="${r[7]}">${esc(r[1])}</button>` : esc(r[1])}${r[9] ? '<span class="badge">Ex</span>' : ''}</td>
+       <td class="hide-s num">${esc(gradeLabel(r[2]))}</td><td>${esc(T[r[3]])}</td><td class="r num">${esc(mk(r[4]))}</td><td class="r num hide-s">${r[6] === '' || r[6] == null ? '' : esc(r[6])}</td></tr>`).join('')}</tbody></table></div>`).join('') || '<p class="empty">No events.</p>'}`;
+  el.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => { S.mSeason = +b.dataset.ms; S.meet = null; meets(); });
+  el.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { S.mG = b.dataset.mg; meets(); });
+  el.querySelector('#mj').onclick = () => { S.mJ = !S.mJ; meets(); };
+  const mm = el.querySelector('#mm'); if (mm) mm.onchange = e => { S.meet = +e.target.value; meets(); };
+}
+/* ---------- records ---------- */
+function records() {
+  const el = $('#t-records');
+  const evOpts = EV.map((v, i) => ({...v, i})).filter(v => D.sec.some(s => s.e === v.i && s.rows.some(r => r[7] || r[8])));
+  if (evOpts.length && !evOpts.some(v => v.i === S.recE)) return (S.recE = evOpts[0].i, records());
+  const e = S.recE, relay = EV[e].relay;
+  const pool = [];
+  D.sec.forEach(s => { if (s.e !== e || (S.recS && +M[s.m].date.slice(0, 4) !== S.recS) || (S.recL === 'var' && s.lvl !== 'Varsity')) return;
+    s.rows.forEach(r => { if ((r[7] || r[8]) && r[5] != null) pool.push({s, r}); }); });
+  for (let i = pool.length - 1; i >= 0; i--) if (!D.meta.jt.includes(pool[i].r[3])) pool.splice(i, 1);   // records: marks run for Jesuit only
+  pool.sort((x, y) => EV[e].field ? y.r[5] - x.r[5] : x.r[5] - y.r[5]);
+  const top = [], seen = new Set();   // individual events: each athlete's best; relays: each relay's mark
+  for (const x of pool) { const k = relay ? x.r[8].join() + x.s.m : x.r[7]; if (seen.has(k)) continue; seen.add(k); top.push(x); if (top.length === 25) break; }
+  el.innerHTML = `<h2>Records</h2><p class="sub">Jesuit top marks${relay ? '' : ', best per athlete'}, run for Jesuit (club and unattached marks show on athlete pages only). Hand times rank as FAT (+0.24 s to 300 m and the 4x100, +0.14 s at 400 m and the 4x400) and show with h.</p>
+   <div class="bar"><select id="re" aria-label="Event">${evOpts.map(v => `<option value="${v.i}"${v.i === e ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+   <select id="rs" aria-label="Season"><option value="0">All time</option>${seasons.map(y => `<option value="${y}"${y === S.recS ? ' selected' : ''}>${y}</option>`).join('')}</select>
+   <button class="chip" data-rl="all" aria-pressed="${S.recL === 'all'}">All levels</button><button class="chip" data-rl="var" aria-pressed="${S.recL === 'var'}">Varsity</button></div>
+   <div class="tw"><table><thead><tr><th class="r">#</th><th>${relay ? 'Runners' : 'Athlete'}</th><th class="r">Mark</th><th>Meet</th><th class="hide-s">Level</th></tr></thead><tbody>
+   ${top.map((x, i) => `<tr><td class="r num">${i + 1}</td><td>${x.r[7] ? `<button class="lnk" data-ath="${x.r[7]}">${esc(x.r[1])}</button> <span class="s">${byId[x.r[7]] ? 'Class of ' + byId[x.r[7]].cls : ''}</span>` : esc(x.r[1])}</td>
+     <td class="r num">${esc(mk(x.r[4]))}</td><td>${esc(M[x.s.m].name)}<span class="s">${date(M[x.s.m].date)}</span></td><td class="hide-s">${esc(x.s.div)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No marks</td></tr>'}</tbody></table></div>`;
+  el.querySelector('#re').onchange = ev => { S.recE = +ev.target.value; records(); };
+  el.querySelector('#rs').onchange = ev => { S.recS = +ev.target.value; records(); };
+  el.querySelectorAll('[data-rl]').forEach(b => b.onclick = () => { S.recL = b.dataset.rl; records(); });
+}
+/* ---------- tabs ---------- */
+const TABS = [['roster', 'Roster', roster], ['ath', 'Athlete', ath], ['meets', 'Meets', meets], ['records', 'Records', records]];
+function go(t) {
+  S.tab = t;
+  for (const [k, , f] of TABS) { const on = k === t; $('#t-' + k).classList.toggle('on', on); $('#tab-' + k).setAttribute('aria-selected', on); if (on) f(); }
+  scrollTo(0, 0);
+}
+$('#tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-selected="false">${l}</button>`).join('');
+TABS.forEach(([k]) => $('#tab-' + k).onclick = () => go(k));
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-ath]'); if (a) { S.ath = +a.dataset.ath; go('ath'); return; }
+  const m = e.target.closest('[data-meet]'); if (m) { S.meet = +m.dataset.meet; S.mSeason = +M[S.meet].date.slice(0, 4); S.mJ = true; go('meets'); }
+});
+if (!S.ath) S.ath = (A.find(a => a.current) || A[0] || {}).id;
+S.recE = Math.max(0, EV.findIndex(v => v.name === '1600 Meters'));
+$('#foot').innerHTML = `Data through ${date(D.meta.as_of)} · ${D.meta.n_meets} meets, ${D.meta.n_marks.toLocaleString()} marks (${D.meta.n_jesuit_marks.toLocaleString()} Jesuit), ${D.meta.n_athletes} Jesuit athletes. Results from athletic.net.`;
+go(S.tab);
+})();
+</script>
+</body>
+</html>

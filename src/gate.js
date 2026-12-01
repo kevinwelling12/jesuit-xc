@@ -77,7 +77,8 @@
   function accountLine() {
     const foot = $('footer.foot'); if (!foot || $('#jx-acct')) return;
     const p = document.createElement('p'); p.id = 'jx-acct'; p.style.margin = '6px 0 0';
-    p.innerHTML = `Signed in as ${esc(me.email)}${me.role === 'admin' ? ' · <a href="#" data-jx="members">Members</a>' : ''} · <a href="#" data-jx="signout">Sign out</a>${window.JX_BUILD ? `<br><span style="font-size:12px;color:var(--faint)">Version ${esc(window.JX_BUILD)}</span>` : ''}`;
+    const other = { xc: ['tf/', 'Track and field'], tf: ['../', 'Cross country'] }[KEY];   // the other portal on this site
+    p.innerHTML = `${other ? `<a href="${other[0]}">${other[1]}</a><br>` : ''}Signed in as ${esc(me.email)}${me.role === 'admin' ? ' · <a href="#" data-jx="members">Members</a>' : ''} · <a href="#" data-jx="signout">Sign out</a>${window.JX_BUILD ? `<br><span style="font-size:12px;color:var(--faint)">Version ${esc(window.JX_BUILD)}</span>` : ''}`;
     foot.appendChild(p);
   }
   document.addEventListener('click', e => {
