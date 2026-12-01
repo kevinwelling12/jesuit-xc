@@ -101,6 +101,7 @@ svg text{fill:var(--muted);font:11px var(--sans)}
 <style>
 .ev{margin:22px 0 6px}.ev h3{margin:0 0 4px}.ev .s{color:var(--muted);font-size:13px}
 .prs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 8px}
+ul.plain{margin:10px 0 18px;padding-left:20px;max-width:70ch}ul.plain li{margin:6px 0}
 .chips{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.chips span{white-space:nowrap}.chips b{font-weight:700}
 </style>
 </head>
@@ -112,6 +113,8 @@ svg text{fill:var(--muted);font:11px var(--sans)}
  <section id="t-ath"></section>
  <section id="t-meets"></section>
  <section id="t-records"></section>
+ <section id="t-dist"></section>
+ <section id="t-model"></section>
 </main>
 <footer class="foot" id="foot"></footer>
 <script id="portal-data">window.D = __DATA__;</script>
@@ -131,6 +134,13 @@ const EV = D.meta.events, M = D.meets, T = D.teams;
 const RD = {F: 'Finals', P: 'Prelims', S: 'Semifinals'};
 const secTitle = s => `${s.div} ${EV[s.e].name}${s.rd && s.rd !== 'F' ? ' (' + (RD[s.rd] || s.rd) + ')' : ''}`;
 const better = (e, a, b) => EV[e].field ? a > b : a < b;   // a beats b
+// distance projections (track_model.py): expected times, one rating as a 1600 equivalent, grouped distances
+const P = D.meta.proj, PA = Object.fromEntries((D.meta.proj_ath || []).map(x => [x.id, x]));
+const tfmt = v => { if (v == null) return ''; const m = Math.floor(v / 60), x = v - 60 * m; return m ? `${m}:${x.toFixed(2).padStart(5, '0')}` : x.toFixed(2); };
+const short = e => e.replace(' Meters', ' m');
+const GROUPS = {g1: {name: 'Mile group', as: '1600 Meters', ev: ['1500 Meters', '1600 Meters', '1 Mile']},
+                g2: {name: '2 Mile group', as: '3200 Meters', ev: ['3000 Meters', '3200 Meters', '2 Miles']}};
+const eqv = (v, from, to) => v * Math.pow(P.dist[to] / P.dist[from], P.riegel) * Math.exp(P.ev[to] - P.ev[from]);   // the model's distance scaling
 const A = D.ath, byId = Object.fromEntries(A.map(a => [a.id, a]));
 // every Jesuit mark: individual rows by athlete ID, relay rows by each leg's ID
 const marks = {};
@@ -145,7 +155,7 @@ function bests(list) {   // best mark per event (individual events only)
   for (const x of list) if (!x.relay && x.r[5] != null) { const e = x.s.e; if (!b[e] || better(e, x.r[5], b[e].r[5])) b[e] = x; }
   return b;
 }
-const S = {tab: 'roster', rSeason: seasons[0], rAll: false, q: '', ath: null, mSeason: seasons[0], meet: null, mJ: true, recE: 0, recS: 0, recL: 'all'};
+const S = {tab: 'roster', rSeason: seasons[0], rAll: false, q: '', ath: null, mSeason: seasons[0], meet: null, mJ: true, dE: '', recE: 0, recS: 0, recL: 'all'};
 /* ---------- roster ---------- */
 function roster() {
   const el = $('#t-roster');
@@ -164,6 +174,21 @@ function roster() {
   const q = el.querySelector('#rq'); q.oninput = () => { S.q = q.value.trim().toLowerCase(); const p = q.selectionStart; roster(); const n = $('#rq'); n.focus(); n.setSelectionRange(p, p); };
 }
 /* ---------- athlete ---------- */
+function expCards(a) {
+  const x = PA[a.id]; if (!x || !Object.keys(x.exp).length) return '';
+  return `<h3>Expected today</h3><p class="sub">If he raced today${P && P.phase ? ' (between seasons: as sharp as late in a season)' : ''}. 8 in 10 races should land in the range. From every mark at 800 m to 2 miles, club races included.</p>
+   <div class="prs">${Object.entries(x.exp).map(([e, v]) => `<div class="card"><div class="k">${esc(e)}</div><div class="v num">${tfmt(v[0])}</div><div class="s">${tfmt(v[1])} to ${tfmt(v[2])}</div></div>`).join('')}</div>`;
+}
+function grpCards(list) {   // a group shows when he ran more than one of its events
+  if (!P) return '';
+  const cards = Object.values(GROUPS).map(g => {
+    const xs = list.filter(x => !x.relay && x.r[5] != null && g.ev.includes(EV[x.s.e].name));
+    if (new Set(xs.map(x => x.s.e)).size < 2) return '';
+    const b = xs.map(x => ({x, v: eqv(x.r[5], EV[x.s.e].name, g.as)})).sort((p, q) => p.v - q.v)[0];
+    return `<div class="card"><div class="k">${g.name}, as ${short(g.as)}</div><div class="v num">${EV[b.x.s.e].name === g.as ? esc(mk(b.x.r[4])) : '≈ ' + tfmt(b.v)}</div><div class="s">${EV[b.x.s.e].name === g.as ? '' : esc(short(EV[b.x.s.e].name)) + ' ' + esc(mk(b.x.r[4])) + ', '}${esc(M[b.x.s.m].name)}</div></div>`;
+  }).join('');
+  return cards ? `<h3>Grouped distances</h3><p class="sub">Best mark across similar distances, converted with the model's distance scaling.</p><div class="prs">${cards}</div>` : '';
+}
 function ath() {
   const el = $('#t-ath');
   const a = byId[S.ath] || A[0];
@@ -178,6 +203,7 @@ function ath() {
   el.innerHTML = `<h2>${esc(a.name)}</h2><p class="sub">${a.cls ? 'Class of ' + a.cls + ' · ' : ''}${list.length} marks, relays and club or unattached races included.</p>
    <div class="bar"><select id="as" aria-label="Athlete">${opts.map(o => `<option value="${o.id}"${o.id === a.id ? ' selected' : ''}>${esc(o.name)} ${clsLabel(o.cls)}</option>`).join('')}</select></div>
    <div class="prs">${prEv.map(e => { const x = pr[e]; return `<div class="card"><div class="k">${esc(EV[e].name)}</div><div class="v num">${esc(mk(x.r[4]))}</div><div class="s">${esc(M[x.s.m].name)}, ${date(M[x.s.m].date)}</div></div>`; }).join('')}</div>
+   ${expCards(a)}${grpCards(list)}
    <h3>Every mark</h3>
    <div class="tw"><table><thead><tr><th>Date</th><th>Meet</th><th>Event</th><th class="r">Place</th><th class="r">Mark</th><th class="r hide-s">Wind</th></tr></thead><tbody>
    ${list.map(x => `<tr><td class="num">${sdate(M[x.s.m].date)} ${M[x.s.m].date.slice(0, 4)}</td><td><button class="lnk" data-meet="${x.s.m}">${esc(M[x.s.m].name)}</button></td>
@@ -210,28 +236,67 @@ function meets() {
 function records() {
   const el = $('#t-records');
   const evOpts = EV.map((v, i) => ({...v, i})).filter(v => D.sec.some(s => s.e === v.i && s.rows.some(r => r[7] || r[8])));
-  if (evOpts.length && !evOpts.some(v => v.i === S.recE)) return (S.recE = evOpts[0].i, records());
-  const e = S.recE, relay = EV[e].relay;
+  const grp = P && GROUPS[S.recE];
+  if (!grp && evOpts.length && !evOpts.some(v => v.i === S.recE)) return (S.recE = evOpts[0].i, records());
+  const e = S.recE, relay = !grp && EV[e].relay, fld = !grp && EV[e].field;
+  const inEv = s => grp ? grp.ev.includes(EV[s.e].name) : s.e === e;
   const pool = [];
-  D.sec.forEach(s => { if (s.e !== e || (S.recS && +M[s.m].date.slice(0, 4) !== S.recS) || (S.recL === 'var' && s.lvl !== 'Varsity')) return;
-    s.rows.forEach(r => { if ((r[7] || r[8]) && r[5] != null) pool.push({s, r}); }); });
+  D.sec.forEach(s => { if (!inEv(s) || (S.recS && +M[s.m].date.slice(0, 4) !== S.recS) || (S.recL === 'var' && s.lvl !== 'Varsity')) return;
+    s.rows.forEach(r => { if ((r[7] || r[8]) && r[5] != null) pool.push({s, r, v: grp ? eqv(r[5], EV[s.e].name, grp.as) : r[5]}); }); });
   for (let i = pool.length - 1; i >= 0; i--) if (!D.meta.jt.includes(pool[i].r[3])) pool.splice(i, 1);   // records: marks run for Jesuit only
-  pool.sort((x, y) => EV[e].field ? y.r[5] - x.r[5] : x.r[5] - y.r[5]);
+  pool.sort((x, y) => fld ? y.v - x.v : x.v - y.v);
   const top = [], seen = new Set();   // individual events: each athlete's best; relays: each relay's mark
   for (const x of pool) { const k = relay ? x.r[8].join() + x.s.m : x.r[7]; if (seen.has(k)) continue; seen.add(k); top.push(x); if (top.length === 25) break; }
   el.innerHTML = `<h2>Records</h2><p class="sub">Jesuit top marks${relay ? '' : ', best per athlete'}, run for Jesuit (club and unattached marks show on athlete pages only). Hand times rank as FAT (+0.24 s to 300 m and the 4x100, +0.14 s at 400 m and the 4x400) and show with h.</p>
-   <div class="bar"><select id="re" aria-label="Event">${evOpts.map(v => `<option value="${v.i}"${v.i === e ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+   ${grp ? `<p class="sub">${grp.name}: ${grp.ev.map(short).join(', ')}, each shown as a ${short(grp.as)} equivalent with the actual mark beside it.</p>` : ''}
+   <div class="bar"><select id="re" aria-label="Event">${evOpts.map(v => `<option value="${v.i}"${v.i === e ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}${P ? `<optgroup label="Grouped distances">${Object.entries(GROUPS).map(([k, g]) => `<option value="${k}"${k === e ? ' selected' : ''}>${g.name} (as ${short(g.as)})</option>`).join('')}</optgroup>` : ''}</select>
    <select id="rs" aria-label="Season"><option value="0">All time</option>${seasons.map(y => `<option value="${y}"${y === S.recS ? ' selected' : ''}>${y}</option>`).join('')}</select>
    <button class="chip" data-rl="all" aria-pressed="${S.recL === 'all'}">All levels</button><button class="chip" data-rl="var" aria-pressed="${S.recL === 'var'}">Varsity</button></div>
    <div class="tw"><table><thead><tr><th class="r">#</th><th>${relay ? 'Runners' : 'Athlete'}</th><th class="r">Mark</th><th>Meet</th><th class="hide-s">Level</th></tr></thead><tbody>
    ${top.map((x, i) => `<tr><td class="r num">${i + 1}</td><td>${x.r[7] ? `<button class="lnk" data-ath="${x.r[7]}">${esc(x.r[1])}</button> <span class="s">${byId[x.r[7]] ? 'Class of ' + byId[x.r[7]].cls : ''}</span>` : esc(x.r[1])}</td>
-     <td class="r num">${esc(mk(x.r[4]))}</td><td>${esc(M[x.s.m].name)}<span class="s">${date(M[x.s.m].date)}</span></td><td class="hide-s">${esc(x.s.div)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No marks</td></tr>'}</tbody></table></div>`;
-  el.querySelector('#re').onchange = ev => { S.recE = +ev.target.value; records(); };
+     <td class="r num">${grp && EV[x.s.e].name !== grp.as ? `≈ ${tfmt(x.v)}<span class="s">${esc(short(EV[x.s.e].name))} ${esc(mk(x.r[4]))}</span>` : esc(mk(x.r[4]))}</td><td>${esc(M[x.s.m].name)}<span class="s">${date(M[x.s.m].date)}</span></td><td class="hide-s">${esc(x.s.div)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No marks</td></tr>'}</tbody></table></div>`;
+  el.querySelector('#re').onchange = ev => { const v = ev.target.value; S.recE = GROUPS[v] ? v : +v; records(); };
   el.querySelector('#rs').onchange = ev => { S.recS = +ev.target.value; records(); };
   el.querySelectorAll('[data-rl]').forEach(b => b.onclick = () => { S.recL = b.dataset.rl; records(); });
 }
+/* ---------- distance ---------- */
+function dist() {
+  const el = $('#t-dist'), k = S.dE;
+  const rows = (D.meta.proj_ath || []).map(x => ({x, a: byId[x.id], v: k ? (x.exp[k] || [])[0] : x.r1600})).filter(o => o.a && o.v != null)
+    .sort((p, q) => p.v - q.v || p.x.r1600 - q.x.r1600);   // equal times: the faster overall rating first, so no two share a place
+  const cell = (x, e) => x.exp[e] ? tfmt(x.exp[e][0]) : '';
+  el.innerHTML = `<h2>Distance</h2><p class="sub">Current Jesuit athletes with a race at 800 m to 2 miles in the past 13 months, ranked by expected time if they raced today (between seasons: as sharp as late in a season). Overall uses one rating from every distance mark, shown as a 1600 m equivalent. Club and unattached races count. Expected times show in the events each athlete has run (1500 and the mile count for the 1600, 3000 and 2 miles for the 3200).</p>
+   <div class="bar"><button class="chip" data-de="" aria-pressed="${!k}">Overall</button>${Object.keys(P.ev).filter(e => ['800 Meters', '1600 Meters', '3200 Meters'].includes(e)).map(e => `<button class="chip" data-de="${e}" aria-pressed="${k === e}">${short(e)}</button>`).join('')}</div>
+   <div class="tw"><table><thead><tr><th class="r">#</th><th>Athlete</th>${k ? '<th class="r">Expected</th><th class="r">8 in 10 range</th>' : '<th class="r">1600 m equiv.</th><th class="r hide-s">800</th><th class="r hide-s">1600</th><th class="r hide-s">3200</th>'}</tr></thead><tbody>
+   ${rows.map((o, i) => `<tr><td class="r num">${i + 1}</td><td><button class="lnk" data-ath="${o.a.id}">${esc(o.a.name)}</button> <span class="s">${clsLabel(o.a.cls)}</span></td>
+     ${k ? `<td class="r num">${tfmt(o.v)}</td><td class="r num">${tfmt(o.x.exp[k][1])} to ${tfmt(o.x.exp[k][2])}</td>`
+         : `<td class="r num">${tfmt(o.v)}</td><td class="r num hide-s">${cell(o.x, '800 Meters')}</td><td class="r num hide-s">${cell(o.x, '1600 Meters')}</td><td class="r num hide-s">${cell(o.x, '3200 Meters')}</td>`}</tr>`).join('') || '<tr><td colspan="6" class="empty">No athletes</td></tr>'}</tbody></table></div>
+   <p class="sub">Model as of ${date(P.as_of)}. How it works and how accurate it has been: Model tab.</p>`;
+  el.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { S.dE = b.dataset.de; dist(); });
+}
+/* ---------- model ---------- */
+function model() {
+  const el = $('#t-model'), b = P.backtest || {}, pct = v => v == null ? '' : v.toFixed(1) + '%';
+  const sc = b.cfg ? b.cfg.scale : P.cfg.scale, cov = b.cover_by_scale ? b.cover_by_scale[sc] ?? b.cover_by_scale[sc.toFixed(1)] : null;
+  el.innerHTML = `<h2>How the expected times work</h2>
+   <p class="sub">Built from ${P.n_marks.toLocaleString()} marks by ${P.n_athletes.toLocaleString()} boys at 800 m to 2 miles in every field loaded (every Jesuit meet since 2021, plus Jesuit athletes' club races).</p>
+   <ul class="plain">
+    <li>Each mark becomes a pace scaled to 1600 m. Pace slows with distance by an exponent fitted from boys who ran more than one event: <b class="num">${P.riegel.toFixed(3)}</b> (an 800 in 2:00 is about a ${tfmt(eqv(120, '800 Meters', '1600 Meters'))} 1600 and a ${tfmt(eqv(120, '800 Meters', '3200 Meters'))} 3200).</li>
+    <li>Boys get faster: ${P.growth_by_grade.length ? `about <b>${pct(100 * P.growth_by_grade[0])}</b> a year from 9th to 10th grade, <b>${pct(100 * P.growth_by_grade[1])}</b> from 10th to 11th and <b>${pct(100 * P.growth_by_grade[2])}</b> after` : `about <b>${pct(100 * P.growth)}</b> a year`}, measured from boys who raced more than one season.${P.phase ? ` Within a season they also sharpen, about <b>${pct(100 * P.phase)}</b> a month from mid-February to early July. Between seasons, expected times assume the sharpness of a late-season race.` : ''}</li>
+    <li>An athlete's rating is a weighted average of his marks with that improvement removed. Recent races count more (a race ${P.cfg.hl} days old counts half).</li>
+    <li>The range comes from how much his own marks vary and how long since he last raced, scaled so 8 in 10 races land inside it.</li>
+   </ul>
+   <h3>Accuracy, measured strictly</h3>
+   <p class="sub">Before each meet date since ${b.since ? date(b.since) : 'March 2022'}, the model was refit on earlier marks only and predicted every boy's mark that day.</p>
+   ${b.n ? `<div class="prs">
+    <div class="card"><div class="k">Typical miss</div><div class="v num">${pct(b.miss)}</div><div class="s">${b.n.toLocaleString()} marks, half within this</div></div>
+    <div class="card"><div class="k">Jesuit athletes</div><div class="v num">${pct(b.miss_jesuit)}</div><div class="s">${b.n_jesuit.toLocaleString()} marks</div></div>
+    <div class="card"><div class="k">Repeating the last time</div><div class="v num">${pct(b.naive_same)}</div><div class="s">vs ${pct(b.miss_same)} for the model, same ${b.n_same.toLocaleString()} marks</div></div>
+    <div class="card"><div class="k">Inside the range</div><div class="v num">${cov == null ? '' : Math.round(100 * cov) + '%'}</div><div class="s">target 80%</div></div></div>
+   <div class="tw"><table><thead><tr><th>Event</th><th class="r">Typical miss</th></tr></thead><tbody>${Object.entries(b.by_event).sort((x, y) => P.dist[x[0]] - P.dist[y[0]]).map(([e, v]) => `<tr><td>${esc(e)}</td><td class="r num">${pct(v)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Backtest not run yet.</p>'}`;
+}
 /* ---------- tabs ---------- */
-const TABS = [['roster', 'Roster', roster], ['ath', 'Athlete', ath], ['meets', 'Meets', meets], ['records', 'Records', records]];
+const TABS = [['roster', 'Roster', roster], ...(P ? [['dist', 'Distance', dist]] : []), ['ath', 'Athlete', ath], ['meets', 'Meets', meets], ['records', 'Records', records], ...(P ? [['model', 'Model', model]] : [])];
 function go(t) {
   S.tab = t;
   for (const [k, , f] of TABS) { const on = k === t; $('#t-' + k).classList.toggle('on', on); $('#tab-' + k).setAttribute('aria-selected', on); if (on) f(); }
