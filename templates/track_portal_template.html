@@ -101,6 +101,15 @@ svg text{fill:var(--muted);font:11px var(--sans)}
 <style>
 .ev{margin:22px 0 6px}.ev h3{margin:0 0 4px}.ev .s{color:var(--muted);font-size:13px}
 .prs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 8px}
+svg text{fill:var(--muted);font:11px var(--sans)}
+.chart{width:100%;height:auto;display:block;margin:4px 0 4px}
+.ckey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:2px 0 4px}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{display:inline-block;flex:none}
+.ckey .kd{width:9px;height:9px;border-radius:50%;background:var(--bar-ours)}.ckey .kd.old{background:var(--bar);opacity:.6}
+.ckey .kh{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--bar-ours)}
+.ckey .kr{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink)}
+.ckey .kl{width:18px;border-top:2px dashed var(--ink)}
 ul.plain{margin:10px 0 18px;padding-left:20px;max-width:70ch}ul.plain li{margin:6px 0}
 .chips{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.chips span{white-space:nowrap}.chips b{font-weight:700}
 </style>
@@ -176,8 +185,54 @@ function roster() {
 /* ---------- athlete ---------- */
 function expCards(a) {
   const x = PA[a.id]; if (!x || !Object.keys(x.exp).length) return '';
-  return `<h3>Expected today</h3><p class="sub">If he raced today${P && P.phase ? ' (between seasons: as sharp as late in a season)' : ''}. 8 in 10 races should land in the range. From every mark at 800 m to 2 miles, club races included.</p>
+  const sub = x.src === 'xc' ? 'From cross country: he has no track race at 800 m to 2 miles in the past 13 months, so this comes from his cross country level, converted with boys who ran both. Less certain, so the range is wider.'
+    : `From every mark at 800 m to 2 miles, club races included${P.cfg.k_xc ? ', with his cross country level counted as a quarter of a race' : ''}.`;
+  return `<h3>Expected today</h3><p class="sub">If he raced today${P && P.phase ? ' (between seasons: as sharp as late in a season)' : ''}. 8 in 10 races should land in the range. ${sub}</p>
    <div class="prs">${Object.entries(x.exp).map(([e, v]) => `<div class="card"><div class="k">${esc(e)}</div><div class="v num">${tfmt(v[0])}</div><div class="s">${tfmt(v[1])} to ${tfmt(v[2])}</div></div>`).join('')}</div>`;
+}
+// progression chart, after the cross country portal's: one panel per season (January to July), this season in brand
+// color, earlier ones muted, the latest mark circled, the expected time today dashed. Up is better (faster or farther).
+const nice = r => { const c = [.05, .1, .2, .25, .5, 1, 2, 5, 10, 15, 30, 60, 120]; return c.find(x => r / x <= 6) || 300; };
+const ftin = v => { const f = Math.floor(v / 12 + 1e-9), i = v - 12 * f; return `${f}-${(Math.round(i * 4) / 4).toString().padStart(2, '0')}`; };
+function progression(a, list) {
+  const ind = list.filter(x => !x.relay && x.r[5] != null);
+  const opts = [];   // events with 2+ marks, and a distance group when he ran 2+ of its events
+  const byEv = {}; ind.forEach(x => (byEv[x.s.e] = byEv[x.s.e] || []).push(x));
+  Object.keys(byEv).map(Number).sort((p, q) => p - q).forEach(e => { if (byEv[e].length >= 2) opts.push({k: String(e), label: short(EV[e].name), n: byEv[e].length}); });
+  if (P) Object.entries(GROUPS).forEach(([k, g]) => { const xs = ind.filter(x => g.ev.includes(EV[x.s.e].name));
+    if (xs.length >= 2 && new Set(xs.map(x => x.s.e)).size > 1) opts.push({k, label: g.name, n: xs.length}); });
+  if (!opts.length) return '';
+  if (S.chFor !== a.id || !opts.some(o => o.k === S.chE)) { S.chFor = a.id; S.chE = opts.slice().sort((p, q) => q.n - p.n || (GROUPS[q.k] ? 1 : 0) - (GROUPS[p.k] ? 1 : 0))[0].k; }
+  const g = GROUPS[S.chE], e = g ? null : +S.chE, fld = !g && EV[e].field, mult = !g && /athlon/i.test(EV[e].name);
+  const xs = (g ? ind.filter(x => g.ev.includes(EV[x.s.e].name)) : byEv[e]).map(x => ({x, d: M[x.s.m].date, v: g ? eqv(x.r[5], EV[x.s.e].name, g.as) : x.r[5],
+    conv: !!g && EV[x.s.e].name !== g.as})).sort((p, q) => p.d.localeCompare(q.d));
+  const asEv = g ? g.as : EV[e].name, exp = PA[a.id] && PA[a.id].exp[asEv];
+  const box = $('#t-ath'), W = Math.max(300, Math.min(1000, Math.round((box && box.clientWidth) || 720)));
+  const small = W < 520, H = small ? 240 : 260, L = 52, Rp = 8, TP = 10, B = 24, GAP = small ? 10 : 16;
+  const yr = d => +d.slice(0, 4), seas = [...new Set(xs.map(o => yr(o.d)))].sort((p, q) => p - q);
+  const pw = (W - L - Rp - GAP * (seas.length - 1)) / seas.length;
+  const doy = d => (new Date(d + 'T12:00:00') - new Date(yr(d) + '-01-01T12:00:00')) / 864e5, SPAN = 212;   /* Jan 1 to Jul 31 */
+  const X = o => { const k = seas.indexOf(yr(o.d)); return L + k * (pw + GAP) + pw * Math.min(1, Math.max(0, doy(o.d) / SPAN)); };
+  const vs = xs.map(o => o.v).concat(exp ? [exp[0]] : []), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max((hi - lo) * .08, fld ? 3 : mult ? 50 : lo * .004);
+  const y0 = lo - pad, y1 = hi + pad, up = fld || mult;   /* farther and more points plot higher */
+  const Y = v => up ? TP + (H - TP - B) * (y1 - v) / (y1 - y0) : TP + (H - TP - B) * (v - y0) / (y1 - y0);
+  const step = nice(y1 - y0), ticks = []; for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) ticks.push(v);
+  const lab = v => fld ? ftin(v) : mult ? String(Math.round(v)) : v >= 60 ? tfmt(v).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') : (step < 1 ? v.toFixed(step < .1 ? 2 : 1) : String(v));
+  const cur = seasons[0], last = xs[xs.length - 1];
+  const panels = seas.map((y, k) => { const x0 = L + k * (pw + GAP);
+    return `<rect x="${x0}" y="${TP}" width="${pw}" height="${H - TP - B}" fill="var(--panel)" opacity="${y === cur ? 1 : .55}" rx="4"/>
+      <text x="${x0 + pw / 2}" y="${H - 6}" text-anchor="middle" style="font-weight:700${y === cur ? ';fill:var(--ink)' : ''}">${y}</text>`; }).join('');
+  const grid = ticks.map(v => `<line x1="${L}" x2="${W - Rp}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${lab(v)}</text>`).join('');
+  const dots = xs.map(o => { const now = yr(o.d) === cur, c = now ? 'var(--bar-ours)' : 'var(--bar)';
+    const tip = `${M[o.x.s.m].name} ${sdate(o.d)} ${yr(o.d)}: ${o.conv ? short(EV[o.x.s.e].name) + ' ' : ''}${mk(o.x.r[4])}${o.conv ? ' (about ' + tfmt(o.v) + ' for ' + short(g.as) + ')' : ''}${D.meta.jt.includes(o.x.r[3]) ? '' : ', for ' + T[o.x.r[3]]}`;
+    return `<circle cx="${X(o).toFixed(1)}" cy="${Y(o.v).toFixed(1)}" r="${small ? 4 : 4.5}" fill="${o.conv ? 'var(--bg)' : c}" stroke="${c}" stroke-width="${o.conv ? 1.5 : 0}" fill-opacity="${o.conv ? 1 : now ? .9 : .6}"><title>${esc(tip)}</title></circle>`; }).join('');
+  const ring = `<circle cx="${X(last).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="8" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+  const rate = exp ? `<line x1="${L}" x2="${W - Rp}" y1="${Y(exp[0]).toFixed(1)}" y2="${Y(exp[0]).toFixed(1)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>` : '';
+  const show = v => fld ? ftin(v) : mult ? String(Math.round(v)) : tfmt(v);
+  const key = `<div class="ckey"><span><i class="kd"></i>${cur}</span>${seas[0] < cur ? '<span><i class="kd old"></i>earlier season</span>' : ''}${xs.some(o => o.conv) ? `<span><i class="kh"></i>other distance, as ${short(g.as)}</span>` : ''}<span><i class="kr"></i>latest: ${esc(M[last.x.s.m].name)}, ${esc(mk(last.x.r[4]))}</span>${exp ? `<span><i class="kl"></i>expected today ${tfmt(exp[0])}</span>` : ''}</div>`;
+  return `<h3>Over time</h3><div class="bar">${opts.map(o => `<button class="chip" data-che="${o.k}" aria-pressed="${o.k === S.chE}">${esc(o.label)}</button>`).join('')}</div>${key}
+   <svg class="chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(g ? g.name + ' marks as ' + short(g.as) : EV[e].name)} by date, one panel per season, January to July; up is ${up ? 'farther' : 'faster'}">${panels}${grid}${rate}${dots}${ring}</svg>
+   <p class="sub">${up ? 'Up is farther.' : 'Up is faster.'}${g ? ` Hollow dots are other distances converted to ${short(g.as)} with the model's distance scaling.` : ''} Hand times plot as FAT. Tap a dot for the meet.</p>`;
 }
 function grpCards(list) {   // a group shows when he ran more than one of its events
   if (!P) return '';
@@ -200,10 +255,10 @@ function ath() {
   const asc = list.slice().reverse(), best = {}, isPR = new Set();
   for (const x of asc) if (!x.relay && x.r[5] != null) { const e = x.s.e; if (best[e] == null || better(e, x.r[5], best[e])) { best[e] = x.r[5]; isPR.add(x); } }
   const opts = A.slice().sort((x, y) => (y.current - x.current) || x.name.localeCompare(y.name));
-  el.innerHTML = `<h2>${esc(a.name)}</h2><p class="sub">${a.cls ? 'Class of ' + a.cls + ' · ' : ''}${list.length} marks, relays and club or unattached races included.</p>
+  el.innerHTML = `<h2>${esc(a.name)}</h2><p class="sub">${a.cls ? 'Class of ' + a.cls + ' · ' : ''}${list.length ? list.length + ' marks, relays and club or unattached races included.' : 'No track marks yet.'}</p>
    <div class="bar"><select id="as" aria-label="Athlete">${opts.map(o => `<option value="${o.id}"${o.id === a.id ? ' selected' : ''}>${esc(o.name)} ${clsLabel(o.cls)}</option>`).join('')}</select></div>
    <div class="prs">${prEv.map(e => { const x = pr[e]; return `<div class="card"><div class="k">${esc(EV[e].name)}</div><div class="v num">${esc(mk(x.r[4]))}</div><div class="s">${esc(M[x.s.m].name)}, ${date(M[x.s.m].date)}</div></div>`; }).join('')}</div>
-   ${expCards(a)}${grpCards(list)}
+   ${expCards(a)}${grpCards(list)}${progression(a, list)}
    <h3>Every mark</h3>
    <div class="tw"><table><thead><tr><th>Date</th><th>Meet</th><th>Event</th><th class="r">Place</th><th class="r">Mark</th><th class="r hide-s">Wind</th></tr></thead><tbody>
    ${list.map(x => `<tr><td class="num">${sdate(M[x.s.m].date)} ${M[x.s.m].date.slice(0, 4)}</td><td><button class="lnk" data-meet="${x.s.m}">${esc(M[x.s.m].name)}</button></td>
@@ -211,6 +266,7 @@ function ath() {
      <td class="r num">${esc(x.r[0])}${x.r[0] ? '<span class="s">of ' + x.s.rows.length + '</span>' : ''}</td>
      <td class="r num">${esc(mk(x.r[4]))}${isPR.has(x) ? '<span class="badge pb">PR</span>' : ''}</td><td class="r num hide-s">${x.r[6] === '' || x.r[6] == null ? '' : esc(x.r[6])}</td></tr>`).join('')}</tbody></table></div>`;
   el.querySelector('#as').onchange = e => { S.ath = +e.target.value; ath(); };
+  el.querySelectorAll('[data-che]').forEach(b => b.onclick = () => { S.chE = b.dataset.che; S.chFor = a.id; ath(); });
 }
 /* ---------- meets ---------- */
 function meets() {
@@ -265,10 +321,10 @@ function dist() {
   const rows = (D.meta.proj_ath || []).map(x => ({x, a: byId[x.id], v: k ? (x.exp[k] || [])[0] : x.r1600})).filter(o => o.a && o.v != null)
     .sort((p, q) => p.v - q.v || p.x.r1600 - q.x.r1600);   // equal times: the faster overall rating first, so no two share a place
   const cell = (x, e) => x.exp[e] ? tfmt(x.exp[e][0]) : '';
-  el.innerHTML = `<h2>Distance</h2><p class="sub">Current Jesuit athletes with a race at 800 m to 2 miles in the past 13 months, ranked by expected time if they raced today (between seasons: as sharp as late in a season). Overall uses one rating from every distance mark, shown as a 1600 m equivalent. Club and unattached races count. Expected times show in the events each athlete has run (1500 and the mile count for the 1600, 3000 and 2 miles for the 3200).</p>
+  el.innerHTML = `<h2>Distance</h2><p class="sub">Current Jesuit athletes with a race at 800 m to 2 miles in the past 13 months, plus cross country runners with none (marked from XC: expected 1600 and 3200 from their cross country level, less certain), ranked by expected time if they raced today (between seasons: as sharp as late in a season). Overall uses one rating from every distance mark, shown as a 1600 m equivalent. Club and unattached races count. Expected times show in the events each athlete has run (1500 and the mile count for the 1600, 3000 and 2 miles for the 3200).</p>
    <div class="bar"><button class="chip" data-de="" aria-pressed="${!k}">Overall</button>${Object.keys(P.ev).filter(e => ['800 Meters', '1600 Meters', '3200 Meters'].includes(e)).map(e => `<button class="chip" data-de="${e}" aria-pressed="${k === e}">${short(e)}</button>`).join('')}</div>
    <div class="tw"><table><thead><tr><th class="r">#</th><th>Athlete</th>${k ? '<th class="r">Expected</th><th class="r">8 in 10 range</th>' : '<th class="r">1600 m equiv.</th><th class="r hide-s">800</th><th class="r hide-s">1600</th><th class="r hide-s">3200</th>'}</tr></thead><tbody>
-   ${rows.map((o, i) => `<tr><td class="r num">${i + 1}</td><td><button class="lnk" data-ath="${o.a.id}">${esc(o.a.name)}</button> <span class="s">${clsLabel(o.a.cls)}</span></td>
+   ${rows.map((o, i) => `<tr><td class="r num">${i + 1}</td><td><button class="lnk" data-ath="${o.a.id}">${esc(o.a.name)}</button> <span class="s">${clsLabel(o.a.cls)}${o.x.src === 'xc' ? ' · from XC' : ''}</span></td>
      ${k ? `<td class="r num">${tfmt(o.v)}</td><td class="r num">${tfmt(o.x.exp[k][1])} to ${tfmt(o.x.exp[k][2])}</td>`
          : `<td class="r num">${tfmt(o.v)}</td><td class="r num hide-s">${cell(o.x, '800 Meters')}</td><td class="r num hide-s">${cell(o.x, '1600 Meters')}</td><td class="r num hide-s">${cell(o.x, '3200 Meters')}</td>`}</tr>`).join('') || '<tr><td colspan="6" class="empty">No athletes</td></tr>'}</tbody></table></div>
    <p class="sub">Model as of ${date(P.as_of)}. How it works and how accurate it has been: Model tab.</p>`;
@@ -284,7 +340,8 @@ function model() {
     <li>Each mark becomes a pace scaled to 1600 m. Pace slows with distance by an exponent fitted from boys who ran more than one event: <b class="num">${P.riegel.toFixed(3)}</b> (an 800 in 2:00 is about a ${tfmt(eqv(120, '800 Meters', '1600 Meters'))} 1600 and a ${tfmt(eqv(120, '800 Meters', '3200 Meters'))} 3200).</li>
     <li>Boys get faster: ${P.growth_by_grade.length ? `about <b>${pct(100 * P.growth_by_grade[0])}</b> a year from 9th to 10th grade, <b>${pct(100 * P.growth_by_grade[1])}</b> from 10th to 11th and <b>${pct(100 * P.growth_by_grade[2])}</b> after` : `about <b>${pct(100 * P.growth)}</b> a year`}, measured from boys who raced more than one season.${P.phase ? ` Within a season they also sharpen, about <b>${pct(100 * P.phase)}</b> a month from mid-February to early July. Between seasons, expected times assume the sharpness of a late-season race.` : ''}</li>
     <li>An athlete's rating is a weighted average of his marks with that improvement removed. Recent races count more (a race ${P.cfg.hl} days old counts half).</li>
-    <li>The range comes from how much his own marks vary and how long since he last raced, scaled so 8 in 10 races land inside it.</li>
+${P.cfg.k_xc ? `    <li>Cross country helps: each boy's cross country level (his expected 5K, from the cross country model) is converted to the track scale by a fit on boys who ran both, and counts as a quarter of a race. Boys with no recent track distance race get expected 1600 and 3200 times from cross country alone, with a range ${P.cfg.new_scale}x as wide.</li>
+` : ''}    <li>The range comes from how much his own marks vary and how long since he last raced, scaled so 8 in 10 races land inside it.</li>
    </ul>
    <h3>Accuracy, measured strictly</h3>
    <p class="sub">Before each meet date since ${b.since ? date(b.since) : 'March 2022'}, the model was refit on earlier marks only and predicted every boy's mark that day.</p>
@@ -292,7 +349,8 @@ function model() {
     <div class="card"><div class="k">Typical miss</div><div class="v num">${pct(b.miss)}</div><div class="s">${b.n.toLocaleString()} marks, half within this</div></div>
     <div class="card"><div class="k">Jesuit athletes</div><div class="v num">${pct(b.miss_jesuit)}</div><div class="s">${b.n_jesuit.toLocaleString()} marks</div></div>
     <div class="card"><div class="k">Repeating the last time</div><div class="v num">${pct(b.naive_same)}</div><div class="s">vs ${pct(b.miss_same)} for the model, same ${b.n_same.toLocaleString()} marks</div></div>
-    <div class="card"><div class="k">Inside the range</div><div class="v num">${cov == null ? '' : Math.round(100 * cov) + '%'}</div><div class="s">target 80%</div></div></div>
+    <div class="card"><div class="k">Inside the range</div><div class="v num">${cov == null ? '' : Math.round(100 * cov) + '%'}</div><div class="s">target 80%</div></div>
+    ${b.new_n ? `<div class="card"><div class="k">From cross country alone</div><div class="v num">${pct(b.new_miss)}</div><div class="s">${b.new_n.toLocaleString()} first track marks, ${Math.round(100 * (b.new_cover_by_scale[(P.cfg.new_scale || 1).toFixed(1)] ?? b.new_cover))}% inside the range</div></div>` : ''}</div>
    <div class="tw"><table><thead><tr><th>Event</th><th class="r">Typical miss</th></tr></thead><tbody>${Object.entries(b.by_event).sort((x, y) => P.dist[x[0]] - P.dist[y[0]]).map(([e, v]) => `<tr><td>${esc(e)}</td><td class="r num">${pct(v)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Backtest not run yet.</p>'}`;
 }
 /* ---------- tabs ---------- */
