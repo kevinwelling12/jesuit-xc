@@ -11,8 +11,10 @@ portal (../../delta-hawks/web, read only); no shared code.
 - Live: https://kevinwelling12.github.io/jesuit-xc/ (repo kevinwelling12/jesuit-xc, public, Pages from GitHub Actions on
   push to main). Firebase project jesuit-xc: Google sign-in, Firestore rules from firestore.rules (paste into the console
   and Publish after editing), authorized domain kevinwelling12.github.io. Firestore: members/{email lowercase}
-  {role: admin|coach, name, added, by}; portals/xc {version, chunks, bytes, as_of, updated}; portals/xc/chunks/NNN
-  {data: gzipped JSON}. Gate behavior and checks follow Delta Hawks web/CLAUDE.md (saved copy in IndexedDB 'jesuit-xc',
+  {role: admin|coach, name, added, by}; portals/xc {version, chunks, chunk_prefix, bytes, as_of, updated};
+  portals/xc/chunks/{chunk_prefix}NNN {data: gzipped JSON}. chunk_prefix is "{version}-" (2026-11-30; before that chunks
+  were plain NNN and the gate still reads those when chunk_prefix is missing). Publish keeps the previous version's chunks
+  until the next publish, so a browser that read the old version mid-publish still gets a whole copy. Gate behavior and checks follow Delta Hawks web/CLAUDE.md (saved copy in IndexedDB 'jesuit-xc',
   member memo 'jx-member', 20 s watchdog, version stamp in the footer).
 - Icons (src/static, copied to dist/ by build.py with manifest.webmanifest): made 2026-11-07 from the Jesuit mascot
   art Kevin supplied (JHS pirate in a gold ring): apple-touch-icon 180, icon-192, icon-512 (art at 92% on white so the

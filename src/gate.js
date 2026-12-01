@@ -59,7 +59,7 @@
     const m = meta.data();
     if (cached && cached.version === m.version && cached.gz) return { ...cached, text: await gunzip(cached.gz) };
     const parts = await Promise.all(Array.from({ length: m.chunks }, (_, i) =>
-      db.doc(`portals/${KEY}/chunks/${String(i).padStart(3, '0')}`).get()));
+      db.doc(`portals/${KEY}/chunks/${m.chunk_prefix || ''}${String(i).padStart(3, '0')}`).get()));
     const arrs = parts.map(p => p.data().data.toUint8Array()), all = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0));
     let o = 0; arrs.forEach(a => { all.set(a, o); o += a.length; });
     const rec = { version: m.version, updated: m.updated, gz: all };   // saved compressed (about 1 MB); Safari handles that far better than a 10 MB string
