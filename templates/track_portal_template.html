@@ -129,8 +129,7 @@ const gradeLabel = g => ({9: 'Fr', 10: 'So', 11: 'Jr', 12: 'Sr'}[g] || g || '');
 const mk = s => String(s ?? '').replace(/a$/, '');   // athletic.net marks FAT times with a trailing a; hand times keep h
 const EV = D.meta.events, M = D.meets, T = D.teams;
 const RD = {F: 'Finals', P: 'Prelims', S: 'Semifinals'};
-const G = {M: 'Boys', F: 'Girls', X: 'Mixed'};
-const secTitle = s => `${G[s.g] || s.g} ${s.div} ${EV[s.e].name}${s.rd && s.rd !== 'F' ? ' (' + (RD[s.rd] || s.rd) + ')' : ''}`;
+const secTitle = s => `${s.div} ${EV[s.e].name}${s.rd && s.rd !== 'F' ? ' (' + (RD[s.rd] || s.rd) + ')' : ''}`;
 const better = (e, a, b) => EV[e].field ? a > b : a < b;   // a beats b
 const A = D.ath, byId = Object.fromEntries(A.map(a => [a.id, a]));
 // every Jesuit mark: individual rows by athlete ID, relay rows by each leg's ID
@@ -146,7 +145,7 @@ function bests(list) {   // best mark per event (individual events only)
   for (const x of list) if (!x.relay && x.r[5] != null) { const e = x.s.e; if (!b[e] || better(e, x.r[5], b[e].r[5])) b[e] = x; }
   return b;
 }
-const S = {tab: 'roster', rSeason: seasons[0], rAll: false, q: '', ath: null, mSeason: seasons[0], meet: null, mG: 'M', mJ: true, recE: 0, recS: 0, recL: 'all'};
+const S = {tab: 'roster', rSeason: seasons[0], rAll: false, q: '', ath: null, mSeason: seasons[0], meet: null, mJ: true, recE: 0, recS: 0, recL: 'all'};
 /* ---------- roster ---------- */
 function roster() {
   const el = $('#t-roster');
@@ -192,12 +191,11 @@ function meets() {
   const el = $('#t-meets');
   const ms = M.map((m, i) => ({...m, i})).filter(m => +m.date.slice(0, 4) === S.mSeason).reverse();
   if (S.meet == null || !ms.some(m => m.i === S.meet)) S.meet = ms.length ? ms[0].i : null;
-  const secs = D.sec.filter(s => s.m === S.meet && s.g === S.mG && (!S.mJ || s.rows.some(r => r[7] || r[8])));
+  const secs = D.sec.filter(s => s.m === S.meet && (!S.mJ || s.rows.some(r => r[7] || r[8])));
   const m = M[S.meet] || {};
   el.innerHTML = `<h2>Meets</h2><p class="sub">Full results of every event, Jesuit athletes highlighted.</p>
    <div class="bar">${seasons.map(y => `<button class="chip" data-ms="${y}" aria-pressed="${y === S.mSeason}">${y}</button>`).join('')}</div>
    <div class="bar"><select id="mm" aria-label="Meet">${ms.map(x => `<option value="${x.i}"${x.i === S.meet ? ' selected' : ''}>${sdate(x.date)} · ${esc(x.name)}</option>`).join('')}</select>
-   ${['M', 'F'].map(g => `<button class="chip" data-mg="${g}" aria-pressed="${g === S.mG}">${G[g]}</button>`).join('')}
    <button class="chip" id="mj" aria-pressed="${S.mJ}">Jesuit events only</button></div>
    ${m.name ? `<p class="sub">${esc(m.name)}, ${date(m.date)}, ${esc(m.loc)}</p>` : ''}
    ${secs.map(s => `<div class="ev"><h3>${esc(secTitle(s))}</h3></div>
@@ -205,7 +203,6 @@ function meets() {
      ${s.rows.map(r => `<tr${r[7] || r[8] ? ' class="ours"' : ''}><td class="r num">${esc(r[0])}</td><td>${r[7] ? `<button class="lnk" data-ath="${r[7]}">${esc(r[1])}</button>` : esc(r[1])}${r[9] ? '<span class="badge">Ex</span>' : ''}</td>
        <td class="hide-s num">${esc(gradeLabel(r[2]))}</td><td>${esc(T[r[3]])}</td><td class="r num">${esc(mk(r[4]))}</td><td class="r num hide-s">${r[6] === '' || r[6] == null ? '' : esc(r[6])}</td></tr>`).join('')}</tbody></table></div>`).join('') || '<p class="empty">No events.</p>'}`;
   el.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => { S.mSeason = +b.dataset.ms; S.meet = null; meets(); });
-  el.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { S.mG = b.dataset.mg; meets(); });
   el.querySelector('#mj').onclick = () => { S.mJ = !S.mJ; meets(); };
   const mm = el.querySelector('#mm'); if (mm) mm.onchange = e => { S.meet = +e.target.value; meets(); };
 }
