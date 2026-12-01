@@ -347,6 +347,7 @@ function courses() {
 }
 function proj() {
   const el = $('#t-proj'), c = D.meta.champs.find(x => x.key === S.champ) || D.meta.champs[0];
+  if (!c) { el.innerHTML = '<h2>Projections</h2><p class="empty">No upcoming championship meets.</p>'; return; }
   const list = R.filter(r => r.champs && r.champs[c.key]).sort((a, b) => a.champs[c.key][0] - b.champs[c.key][0]);
   const top5 = list.slice(0, 5).map(r => r.champs[c.key][0]);
   el.innerHTML = `<h2>Projections</h2>

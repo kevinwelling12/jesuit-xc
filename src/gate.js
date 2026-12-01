@@ -86,7 +86,7 @@
     const act = a.dataset.jx;
     if (act === 'signin') { lastErr = null; signIn(); }
     else if (act === 'retry') location.reload();
-    else if (act === 'signout') { cacheClear(); memo.clear(); auth.signOut().then(() => location.reload()); }
+    else if (act === 'signout') { memo.clear(); cacheClear().then(() => auth.signOut()).then(() => location.reload()); }   // clear the saved results before leaving
     else if (act === 'members') openMembers();
     else if (act === 'close') $('#jx-members').hidden = true;
     else if (act === 'remove') removeMember(a.dataset.email);
