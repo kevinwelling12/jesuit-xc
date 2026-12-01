@@ -119,6 +119,7 @@ const D = window.D;
 if (!D || !D.meta) return;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord = n => n + (['st','nd','rd'][((n + 90) % 100 - 10) % 10 - 1] || 'th');   // 1st 2nd 3rd 11th 21st
 const fmt = s => { if (s == null) return ''; const m = Math.floor(s / 60), x = s - 60 * m; return m + ':' + (x < 10 ? '0' : '') + x.toFixed(1); };
 const fmt0 = s => { if (s == null) return ''; s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const pace = (s, mi) => mi ? fmt0(s / mi) + '/mi' : '';
@@ -221,7 +222,7 @@ function runner() {
   const el = $('#t-runner'), r = byId[S.runner] || R[0];
   if (!r) { el.innerHTML = '<p class="empty">No runners.</p>'; return; }
   const opts = R.map(x => `<option value="${esc(x.id)}" ${x.id === r.id ? 'selected' : ''}>${esc(x.name)}${x.current ? '' : ' (' + clsLabel(x.cls) + ')'}</option>`).join('');
-  const champ = c => { const p = r.champs && r.champs[c.key]; return p ? `<div class="card"><div class="k">${esc(c.label)} · ${sdate(c.date)}</div><div class="v num">${fmt(p[0])}</div><div class="s">8 in 10: ${fmt(p[1])} to ${fmt(p[2])}<br>${p[3]}${['st','nd','rd'][((p[3] + 90) % 100 - 10) % 10 - 1] || 'th'} fastest on the team</div></div>` : ''; };
+  const champ = c => { const p = r.champs && r.champs[c.key]; return p ? `<div class="card"><div class="k">${esc(c.label)} · ${sdate(c.date)}</div><div class="v num">${fmt(p[0])}</div><div class="s">8 in 10: ${fmt(p[1])} to ${fmt(p[2])}<br>${ord(p[3])} fastest on the team</div></div>` : ''; };
   const pbs = {}; const hist = r.races.slice().reverse().map(x => {
     return `<tr><td class="num">${sdate(x.date)}<span class="s">${x.date.slice(0, 4)}</span></td>
      <td><button class="lnk" style="font-weight:400" data-meet="${esc(x.race)}">${esc(x.meet)}</button><span class="s">${esc(x.level)} · ${distLabel(x.dist)}${x.grade ? ' · gr ' + esc(x.grade) : ''}</span></td>
@@ -292,7 +293,7 @@ function report(ours) {
        <td class="r num hide-s">${h && h.exp ? fmt(h.exp[1]) + '<span class="s">' + fmt0(h.exp[2]) + '–' + fmt0(h.exp[3]) + '</span>' : ''}</td><td>${h ? vsExp(x[5], h.exp) : ''}</td></tr>`;
     }).join('');
     const ts = rc.teams.findIndex(t => t.team === 'Jesuit');
-    const team = ts >= 0 ? `Jesuit ${ts + 1}${['st','nd','rd'][ts] || 'th'} of ${rc.teams.length} teams, ${rc.teams[ts].pts} points (unofficial)` : 'Jesuit did not score as a team';
+    const team = ts >= 0 ? `Jesuit ${ord(ts + 1)} of ${rc.teams.length} teams, ${rc.teams[ts].pts} points (unofficial)` : 'Jesuit did not score as a team';
     return `<h3>${esc(rc.race)}</h3><p class="sub">${esc(rc.level)} · ${distLabel(rc.dist)} · ${rc.n} finishers · ${team}${rc.day != null ? ' · field ran ' + Math.abs(rc.day).toFixed(1) + '% ' + (rc.day > 0 ? 'faster' : 'slower') + ' than projected' : ''}</p>
      <div class="tw"><table><thead><tr><th class="r">Pl</th><th>Runner</th><th class="r">Time</th><th class="r hide-s">Expected</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }).join('') + '<p class="sub">Expected: projection the morning of the meet from earlier races only, shifted by how the rest of the field ran against their own projections. Green: ahead of the 8-in-10 range. Red: past it.</p>';
